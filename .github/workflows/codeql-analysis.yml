@@ -11,19 +11,11 @@
 #
 name: "CodeQL"
 
-on:
-  push:
-    branches: [ "main", "master", "beta", "Release*", "release*", "*-legacy", "legacy-v1" ]
-  pull_request:
-    # The branches below must be a subset of the branches above
-    branches: [ "main", "master", "beta", "Release*", "release*", "*-legacy", "legacy-v1" ]
-  schedule:
-    - cron: '15 17 * * 2'  # Every Tuesday at 17:15 UTC
-
+on: push
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
-    runs-on: ubuntu-latest
+    runs-on: puzl-ubuntu-latest
     permissions:
       # required for all workflows
       security-events: write
@@ -32,7 +24,7 @@ jobs:
       # only required for workflows in private repositories
       actions: read
       contents: read
-      
+
     strategy:
       fail-fast: false
       matrix:
@@ -51,52 +43,52 @@ jobs:
         # your codebase is analyzed, see https://docs.github.com/en/code-security/code-scanning/creating-an-advanced-setup-for-code-scanning/codeql-code-scanning-for-compiled-languages
 
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
     # Setup Node.js for JavaScript projects
-    - name: Setup Node.js ${{ matrix.node-version }}
+      - name: Setup Node.js ${{ matrix.node-version }}
       # Only run the build for Typescript/JavaScript language match
-      if: matrix.language == 'javascript-typescript' 
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
-        
+        if: matrix.language == 'javascript-typescript'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
     # Install dependencies for JavaScript projects
-    - name: Install dependencies
+      - name: Install dependencies
       # Only run the build for Typescript/JavaScript language match
-      if: matrix.language == 'javascript-typescript'
-      run: |
-        node common/scripts/install-run-rush.js update --full --recheck
-        npm install rollup -g
-        npm install grunt-cli
-        npm install
-        node common/scripts/install-run-rush.js update --full --recheck
-        
+        if: matrix.language == 'javascript-typescript'
+        run: |
+          node common/scripts/install-run-rush.js update --full --recheck
+          npm install rollup -g
+          npm install grunt-cli
+          npm install
+          node common/scripts/install-run-rush.js update --full --recheck
+
     # Initializes the CodeQL tools for scanning
-    - name: Initialize CodeQL
-      uses: github/codeql-action/init@v3
-      with:
-        languages: ${{ matrix.language }}
-        config-file: ./.github/codeql/codeql-config.yml
-        
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          config-file: ./.github/codeql/codeql-config.yml
+
     # Build JavaScript project specifically (skipping autobuild for JavaScript)
-    - name: Build JavaScript
+      - name: Build JavaScript
       # Only run the build for Typescript/JavaScript language match
-      if: matrix.language == 'javascript-typescript'
-      run: npm run build
+        if: matrix.language == 'javascript-typescript'
+        run: npm run build
 
     # Perform the CodeQL Analysis
-    - name: Perform CodeQL Analysis
-      uses: github/codeql-action/analyze@v3
-      with:
-        category: "/language:${{matrix.language}}"
-        upload-database: false
-        
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{matrix.language}}"
+          upload-database: false
+
     # Debug CodeQL configuration
-    - name: Debug CodeQL configuration
-      if: always()
-      run: |
-        echo "Executed CodeQL for language: ${{ matrix.language }}"
-        echo "Category used: /language:${{ matrix.language }}"
-        echo "Node version: ${{ matrix.node-version || 'N/A' }}"
+      - name: Debug CodeQL configuration
+        if: always()
+        run: |-
+          echo "Executed CodeQL for language: ${{ matrix.language }}"
+          echo "Category used: /language:${{ matrix.language }}"
+          echo "Node version: ${{ matrix.node-version || 'N/A' }}"
